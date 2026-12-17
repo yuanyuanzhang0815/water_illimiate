@@ -252,11 +252,26 @@ export default function Home() {
     }
   };
 
+  const drawRectPreview = (from: Point, to: Point) => {
+    const maskCanvas = maskCanvasRef.current;
+    if (!maskCanvas) return;
+    drawOverlay();
+    const ctx = maskCanvas.getContext("2d");
+    if (!ctx) return;
+    const x = Math.min(from.x, to.x), y = Math.min(from.y, to.y);
+    const width = Math.abs(to.x - from.x), height = Math.abs(to.y - from.y);
+    ctx.fillStyle = "rgba(255, 107, 54, 0.34)";
+    ctx.strokeStyle = "rgba(255, 107, 54, 0.95)";
+    ctx.lineWidth = Math.max(2, maskCanvas.width / 600);
+    ctx.fillRect(x, y, width, height);
+    ctx.strokeRect(x, y, width, height);
+  };
+
   const onPointerDown = (event: PointerEvent<HTMLCanvasElement>) => {
     if (!hasImage || processed) return;
     const canvas = canvasRef.current;
     if (!canvas || !maskRef.current) return;
-    canvas.setPointerCapture(event.pointerId);
+    event.currentTarget.setPointerCapture(event.pointerId);
     maskHistoryRef.current.push(maskRef.current.slice());
     const point = getCanvasPoint(event, canvas);
     drawingRef.current = true; startRef.current = point; lastRef.current = point;
@@ -264,17 +279,24 @@ export default function Home() {
   };
 
   const onPointerMove = (event: PointerEvent<HTMLCanvasElement>) => {
-    if (!drawingRef.current || tool !== "brush" || !lastRef.current) return;
+    if (!drawingRef.current || !lastRef.current) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const point = getCanvasPoint(event, canvas);
-    stampBrush(lastRef.current, point); lastRef.current = point;
-    drawOverlay(); setHasMask(true);
+    if (tool === "brush") {
+      stampBrush(lastRef.current, point); lastRef.current = point;
+      drawOverlay(); setHasMask(true);
+    } else if (startRef.current) {
+      drawRectPreview(startRef.current, point);
+    }
   };
 
   const onPointerUp = (event: PointerEvent<HTMLCanvasElement>) => {
     if (!drawingRef.current) return;
     drawingRef.current = false;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
     const canvas = canvasRef.current, mask = maskRef.current, start = startRef.current;
     if (!canvas || !mask || !start) return;
     const end = getCanvasPoint(event, canvas);
@@ -395,19 +417,18 @@ export default function Home() {
           onDragOver={(e: DragEvent) => e.preventDefault()}
           onDragLeave={(e: DragEvent) => { if (e.currentTarget === e.target) setDragActive(false); }}
           onDrop={(e: DragEvent) => { e.preventDefault(); setDragActive(false); loadFile(e.dataTransfer.files?.[0]); }}>
-          {!hasImage ? (
+          {!hasImage && (
             <button className="drop-zone" onClick={() => fileInputRef.current?.click()}>
               <span className="drop-icon">↥</span>
               <strong>把图片拖到这里</strong>
               <small>或点击选择本地图片</small>
             </button>
-          ) : (
-            <div className="canvas-wrap">
-              <canvas ref={canvasRef} />
-              <canvas ref={maskCanvasRef} className={`mask-canvas tool-${tool}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} />
-              {processed && <button className="compare-button" onPointerDown={() => showOriginal(true)} onPointerUp={() => showOriginal(false)} onPointerLeave={() => showOriginal(false)}>按住看原图</button>}
-            </div>
           )}
+          <div className={`canvas-wrap ${!hasImage ? "is-waiting" : ""}`} aria-hidden={!hasImage}>
+            <canvas ref={canvasRef} />
+            <canvas ref={maskCanvasRef} className={`mask-canvas tool-${tool}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} />
+            {processed && <button className="compare-button" onPointerDown={() => showOriginal(true)} onPointerUp={() => showOriginal(false)} onPointerLeave={() => showOriginal(false)}>按住看原图</button>}
+          </div>
           {dragActive && <div className="drop-overlay">松开即可载入图片</div>}
           {error && <div className="error-toast">{error}</div>}
         </div>

@@ -66,6 +66,7 @@ h1 span { color: #828078; }
 .drop-zone strong { font-size: 17px; letter-spacing: -.02em; }
 .drop-zone small { color: #85837c; margin-top: 7px; }
 .canvas-wrap { position: relative; max-width: 100%; max-height: 620px; line-height: 0; box-shadow: 0 16px 48px rgba(30,29,26,.16); background: #fff; }
+.canvas-wrap.is-waiting { position: absolute; width: 1px; height: 1px; overflow: hidden; visibility: hidden; pointer-events: none; box-shadow: none; }
 .canvas-wrap canvas { display: block; max-width: 100%; max-height: 620px; width: auto; height: auto; }
 .mask-canvas { position: absolute; inset: 0; touch-action: none; }
 .mask-canvas.tool-rect { cursor: crosshair; }

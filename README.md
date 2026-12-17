@@ -6,6 +6,14 @@
 
 ## 前端
 
+### macOS 快捷启动
+
+在 Finder 中双击 `启动净图.command`。首次启动会自动安装依赖，随后打开浏览器；停止时在终端按 `Control + C`。
+
+如果 macOS 第一次阻止打开，请右键该文件，选择“打开”，再确认一次。
+
+### 终端启动
+
 ```bash
 npm install
 npm run dev
